@@ -109,11 +109,13 @@ const DATA=[
   {id:'a-po-mot',n:'Lista Parking',cat:'QRC',do:['APU BLEED en ON','Motores en OFF','Cinturones en OFF','Bombas de combustible en OFF','Luces exteriores y transpondedor según se requiera'],src:'QRC oficial del A320neo V2: lista Parking.'},
   {id:'a-po-off',n:'Lista Securing',cat:'QRC',do:['ADIRS en OFF','Oxígeno en OFF','APU BLEED en OFF','Luces de emergencia en OFF','APU y baterías en OFF'],src:'QRC oficial del A320neo V2: lista Securing Aircraft.'}]}]}
 ];
+(window.SIM_EXTRA||[]).forEach(a=>{if(a&&a.id&&!DATA.some(d=>d.id===a.id))DATA.push(a)}); // guías definidas en archivos aparte
 const NOTE='Estas listas son simplificadas para práctica en simulador y no sustituyen el manual ni un procedimiento operacional oficial. Marcar un paso es una anotación manual tuya: no valida nada en MSFS 2024. Los procedimientos reales dependen del avión, del manual (AFM/FCOM) y de la autoridad aeronáutica.';
 const BY={};DATA.forEach(a=>a.ph.forEach(p=>p.s.forEach(s=>{BY[s.id]={a,p,s}})));
 // Estado: S.sim persiste en el localStorage de la app; las filas abiertas solo viven en memoria
-const st=S.sim=Object.assign({ac:'c172',mode:'learn',chk:{}},S.sim);
+const st=S.sim=Object.assign({ac:'c172',mode:'learn',chk:{},ph:{}},S.sim);
 if(!st.chk||typeof st.chk!=='object')st.chk={};
+if(!st.ph||typeof st.ph!=='object')st.ph={}; // última fase visitada por aeronave
 if(!DATA.some(a=>a.id===st.ac))st.ac='c172';
 if(!st.mig){st.mig=1;S.chk=S.chk||{};Object.values(BY).forEach(({s})=>{if(s.lg&&S.chk[s.lg])st.chk[s.id]=1});save()} // trae las marcas de las listas anteriores
 const open=new Set(),cur=()=>DATA.find(a=>a.id===st.ac);
@@ -137,6 +139,7 @@ function phH(a,p){
  const n=p.s.length,c=cnt(p);
  return `<section class="sm-ph" data-ph="${p.id}"><div class="sm-phh"><h2>${esc(p.n)}</h2>`+(n?`<div class="sm-pm"><span class="sm-pc">${c} de ${n} pasos revisados</span><div class="bar"><i style="width:${pct(c,n)}%"></i></div><button type="button" class="sm-mini" data-act="rstph" data-ph="${p.id}"${c?'':' disabled'}>${ic('rst')}Reiniciar fase</button></div>`:`<span class="tag">Pendiente</span>`)+`</div>`+p.s.map(s=>stepH(a,s)).join('')+(p.pend?`<div class="sm-pend">${esc(p.pend)}</div>`:'')+`</section>`}
 function body(){
+ if(cur().tabs)return tabsBody(cur());
  const a=cur(),all=a.ph.flatMap(p=>p.s),c=all.filter(s=>st.chk[s.id]).length;
  return `<div class="sm-sum"><div><b>${esc(a.n)}</b> · <span class="sm-tc">${c} de ${all.length} pasos revisados</span></div><div class="bar"><i id="sm_tb" style="width:${pct(c,all.length)}%"></i></div>`+
   `<button type="button" class="sm-mini" data-act="rstall"${c?'':' disabled'}>${ic('rst')}Reiniciar checklist</button>`+(st.mode==='learn'?`<button type="button" class="sm-mini" data-act="exp">Expandir todo</button><button type="button" class="sm-mini" data-act="col">Contraer todo</button>`:'')+`</div>`+
@@ -147,9 +150,75 @@ function redraw(){const r=$('#sim');if(!r)return;r.className=st.mode==='quick'?'
 // Actualiza solo contadores y barras (no reconstruye la lista, así la casilla conserva el foco)
 function prog(){const a=cur(),all=a.ph.flatMap(p=>p.s),c=all.filter(s=>st.chk[s.id]).length;
  a.ph.forEach(p=>{const e=$(`[data-ph="${p.id}"]`);if(!e||!p.s.length)return;const k=cnt(p);e.querySelector('.sm-pc').textContent=`${k} de ${p.s.length} pasos revisados`;e.querySelector('.bar i').style.width=pct(k,p.s.length)+'%';e.querySelector('[data-act="rstph"]').disabled=!k});
- $('.sm-tc').textContent=`${c} de ${all.length} pasos revisados`;$('#sm_tb').style.width=pct(c,all.length)+'%';$('[data-act="rstall"]').disabled=!c}
+ $('.sm-tc').textContent=`${c} de ${all.length} pasos revisados`;$('#sm_tb').style.width=pct(c,all.length)+'%';$('[data-act="rstall"]').disabled=!c;if(a.tabs)navProg(a)}
 function toggleOpen(id){const e=$(`.sm-st[data-id="${id}"]`),x=BY[id];if(!e)return;open.has(id)?open.delete(id):open.add(id);e.outerHTML=stepH(x.a,x.s);const b=$(`.sm-st[data-id="${id}"] .sm-hd`);if(b)b.focus()}
 function reset(list,msg){if(!list.some(s=>st.chk[s.id])||!confirm(msg))return;list.forEach(s=>delete st.chk[s.id]);save();redraw()}
+
+
+// ── Guías con fases (A380X): una fase por pantalla; checklist y explicación conectados ──
+const FIGDIR='images/a380x/learning/';
+const phNow=a=>a.ph.find(p=>p.id===st.ph[a.id])||a.ph[0];
+const verOf=p=>p.s.find(s=>s.ver);
+const li=arr=>`<ul>${arr.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`;
+function figH(a,k){
+ const f=a.fig&&a.fig[k];if(!f)return '';
+ const cap=`<figcaption><b>${esc(f.t)}.</b> ${esc(f.obs)}</figcaption>`;
+ const file=(a.imgs||[]).find(n=>n.replace(/\.\w+$/,'')===k);
+ if(file){const u=encodeURI(FIGDIR+(/\.\w+$/.test(file)?file:file+'.jpg'));
+  return `<figure class="a3-fig has"><a href="${u}" target="_blank" rel="noopener" title="Abrir la imagen completa"><img loading="lazy" src="${u}" alt="${esc(f.alt)}"></a>${cap}</figure>`}
+ return `<figure class="a3-fig"><div class="a3-ph" role="img" aria-label="Espacio reservado para una imagen. ${esc(f.alt)}"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="1.8"/><path d="m21 16-5-5-8 8"/></svg><b>Imagen pendiente</b><span>${esc(f.t)}</span><code>${FIGDIR}${esc(k)}.jpg</code></div>${cap}</figure>`}
+function blkH(a,p,b){
+ const n=p.s.filter(s=>s.blk===b.id).length;
+ return `<article class="a3-blk" id="a3b_${b.id}"><div class="a3-bt"><h3>${esc(b.t)}</h3>`+(n?`<button type="button" class="sm-mini" data-act="tochk" data-blk="${b.id}">Ver ${n} ${n>1?'pasos':'paso'} en el checklist</button>`:'')+`</div><div class="a3-bb"><div class="a3-tx">`+
+  b.txt.map(t=>`<p>${esc(t)}</p>`).join('')+
+  (b.why?L('¿POR QUÉ SE HACE?',`<p>${esc(b.why)}</p>`):'')+
+  (b.obs?L('QUÉ OBSERVAR EN LA CABINA',li(b.obs)):'')+
+  (b.err?L('ERRORES FRECUENTES Y A TENER EN CUENTA',li(b.err)):'')+
+  (b.src?`<div class="sm-src"><b>Fuente:</b> ${esc(b.src)}</div>`:'')+
+  `</div>`+(b.fig?figH(a,b.fig):'')+`</div></article>`}
+function stepQ(s){
+ const on=!!st.chk[s.id];
+ return `<div class="sm-st a3-st${s.ver?' a3-ver':''}${on?' on':''}" data-id="${s.id}" data-b="${s.blk||''}"><div class="sm-row"><input type="checkbox" class="sm-cb" id="cb_${s.id}"${on?' checked':''} aria-label="Marcar: ${esc(s.n)}"><label class="sm-hd" for="cb_${s.id}"><span class="sm-n">${s.ver?'<b>Verificación final.</b> ':''}${esc(s.n)}</span></label></div></div>`}
+function phHead(a,p,i){
+ const q=st.mode==='quick';
+ return `<div class="a3-phh"><span class="cap">FASE ${i+1} DE ${a.ph.length}</span><h2>${esc(p.n)}</h2><p class="a3-obj"><b>Objetivo.</b> ${esc(p.obj)}</p>`+
+  `<button type="button" class="sm-mini a3-link" data-act="${q?'tolrn':'tochk'}">${q?'Ver la explicación de esta fase':'Ir al checklist de esta fase'}</button></div>`}
+function foot(a,p,i){
+ const v=verOf(p),pend=st.mode==='quick'&&v&&!st.chk[v.id];
+ return `<div class="a3-foot"><button type="button" class="btn g" data-act="prev"${i?'':' disabled'}>← Fase anterior</button><button type="button" class="btn" data-act="next"${i<a.ph.length-1?'':' disabled'}>Fase siguiente →</button>`+(st.mode==='quick'?`<p class="a3-hint"${pend?'':' hidden'}>Marca la verificación final antes de avanzar a la siguiente fase.</p>`:'')+`</div>`}
+function chipsH(a){
+ const cp=phNow(a);
+ return `<div class="a3-nav" role="navigation" aria-label="Fases de la guía">`+a.ph.map((p,i)=>{const k=cnt(p),n=p.s.length;
+  return `<button type="button" class="a3-chip${p.id===cp.id?' on':''}${n&&k===n?' done':''}" data-act="ph" data-v="${p.id}" data-ph-id="${p.id}" style="--p:${pct(k,n)}%"${p.id===cp.id?' aria-current="step"':''}><span class="a3-no">${i+1}</span><span class="a3-nm">${esc(p.n)}</span><span class="a3-c">${k}/${n}</span></button>`}).join('')+`</div>`}
+function quickPh(a,p,i){
+ const c=cnt(p),n=p.s.length,groups=[];
+ p.s.filter(s=>!s.ver).forEach(s=>{let g=groups[groups.length-1];if(!g||g.t!==s.cat){g={t:s.cat,b:s.blk,s:[]};groups.push(g)}g.s.push(s)});
+ return `<section class="sm-ph a3-ph" data-ph="${p.id}">`+phHead(a,p,i)+
+  `<div class="a3-pm"><span class="sm-pc">${c} de ${n} pasos revisados</span><div class="bar"><i style="width:${pct(c,n)}%"></i></div><button type="button" class="sm-mini" data-act="rstph" data-ph="${p.id}"${c?'':' disabled'}>${ic('rst')}Reiniciar fase</button></div>`+
+  groups.map(g=>`<div class="a3-grp"><div class="a3-gh"><h3>${esc(g.t)}</h3>`+(g.b&&p.lrn.some(b=>b.id===g.b)?`<button type="button" class="sm-mini" data-act="tolrn" data-blk="${g.b}">Aprender: por qué</button>`:'')+`</div>${g.s.map(stepQ).join('')}</div>`).join('')+
+  stepQ(verOf(p))+foot(a,p,i)+`</section>`}
+function learnPh(a,p,i){return `<section class="a3-ph a3-learn" data-a3="${p.id}">`+phHead(a,p,i)+p.lrn.map(b=>blkH(a,p,b)).join('')+foot(a,p,i)+`</section>`}
+function tabsBody(a){
+ const all=a.ph.flatMap(p=>p.s),c=all.filter(s=>st.chk[s.id]).length,p=phNow(a),i=a.ph.indexOf(p);
+ return `<div class="a3-hero"><div><span class="cap">GUÍA DE AERONAVE · MSFS 2024</span><h2>FlyByWire A380X</h2></div><span class="tag">Educativa · no es un SOP oficial</span></div>`+
+  `<div class="sm-sum"><div><b>${esc(a.n)}</b> · <span class="sm-tc">${c} de ${all.length} pasos revisados</span></div><div class="bar"><i id="sm_tb" style="width:${pct(c,all.length)}%"></i></div><button type="button" class="sm-mini" data-act="rstall"${c?'':' disabled'}>${ic('rst')}Reiniciar checklist</button></div>`+
+  `<p class="sub" style="margin:0 0 4px">${esc(a.note)}</p>`+chipsH(a)+(st.mode==='learn'?learnPh(a,p,i):quickPh(a,p,i))}
+// Actualiza chips (progreso por fase) y el aviso de verificación sin reconstruir la lista
+function navProg(a){
+ a.ph.forEach(p=>{const e=$(`.a3-chip[data-ph-id="${p.id}"]`);if(!e)return;const k=cnt(p),n=p.s.length;e.style.setProperty('--p',pct(k,n)+'%');e.classList.toggle('done',n>0&&k===n);e.querySelector('.a3-c').textContent=k+'/'+n});
+ const v=verOf(phNow(a)),h=$('.a3-hint');if(h&&v)h.hidden=!!st.chk[v.id]}
+function jump(sel,flash){
+ const els=document.querySelectorAll(sel);if(!els.length)return;
+ els[0].scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'});
+ if(flash){els.forEach(e=>e.classList.add('a3-flash'));setTimeout(()=>els.forEach(e=>e.classList.remove('a3-flash')),2000)}}
+function setPh(a,id){st.ph[a.id]=id;save();redraw();jump('.a3-nav')}
+// Navegación de la guía por fases: chips, anterior/siguiente y paso checklist <-> explicación
+document.addEventListener('click',e=>{
+ const b=e.target.closest('#sim [data-act]');if(!b)return;const a=cur();if(!a.tabs)return;const k=b.dataset.act;
+ if(k==='ph')setPh(a,b.dataset.v);
+ else if(k==='prev'||k==='next'){const n=a.ph[a.ph.indexOf(phNow(a))+(k==='next'?1:-1)];if(n)setPh(a,n.id)}
+ else if(k==='tochk'||k==='tolrn'){const bl=b.dataset.blk,q=k==='tochk';st.mode=q?'quick':'learn';save();redraw();
+jump(bl?(q?`.a3-st[data-b="${bl}"]`:`#a3b_${bl}`):'.a3-nav',!!bl)}});
 document.addEventListener('click',e=>{
  const hd=e.target.closest('#sim button.sm-hd');if(hd){toggleOpen(hd.closest('.sm-st').dataset.id);return}
  const b=e.target.closest('#sim [data-act]');if(!b)return;const k=b.dataset.act,a=cur();

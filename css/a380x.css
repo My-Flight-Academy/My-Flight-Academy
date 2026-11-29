@@ -1,0 +1,85 @@
+/* My Flight Academy - Guía A380X (zona Simuladores).
+   Extiende css/sim.css; usa las variables y componentes de styles.css. */
+
+/* ── Cabecera de la guía ── */
+.a3-hero{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between;margin:2px 0 12px;padding:14px 16px;border:1px solid var(--ln);border-left:3px solid var(--am);border-radius:6px;background:linear-gradient(100deg,var(--pnl2),var(--pnl))}
+.a3-hero h2{margin:2px 0 0;font-size:20px}
+
+/* ── Navegación entre fases ── */
+.a3-nav{display:flex;gap:8px;overflow-x:auto;width:0;min-width:100%;padding:4px 2px 10px;margin:10px 0 0;scroll-snap-type:x proximity;scrollbar-width:thin}
+.a3-chip{position:relative;flex:0 0 auto;display:flex;align-items:center;gap:9px;padding:9px 13px 11px;background:var(--pnl);border:1px solid var(--ln);border-radius:8px;color:var(--mu);font:600 13px Manrope,system-ui,sans-serif;white-space:nowrap;cursor:pointer;scroll-snap-align:start;overflow:hidden;transition:border-color .2s,color .2s,background .2s,transform .25s}
+.a3-chip:hover{color:var(--tx);border-color:#3a557f;transform:translateY(-1px)}
+.a3-chip:focus-visible{outline:2px solid var(--bl);outline-offset:2px}
+.a3-chip::after{content:"";position:absolute;left:0;bottom:0;height:3px;width:var(--p,0%);background:var(--am);transition:width .5s ease}
+.a3-chip.done::after{background:var(--gr)}
+.a3-chip.on{color:var(--tx);background:var(--pnl2);border-color:var(--am)}
+.a3-no{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;border:1px solid currentColor;font:700 12px 'JetBrains Mono',monospace}
+.a3-chip.on .a3-no{background:var(--am);border-color:var(--am);color:#1a1200}
+.a3-chip.done .a3-no{border-color:var(--gr);color:var(--gr)}
+.a3-chip.on.done .a3-no{background:var(--gr);border-color:var(--gr);color:#04140b}
+.a3-c{font:600 11px 'JetBrains Mono',monospace;opacity:.8}
+
+/* ── Fase ── */
+.a3-ph{margin-top:14px;animation:a3-in .35s ease}
+@keyframes a3-in{from{opacity:0;transform:translateY(8px)}}
+.a3-phh{display:grid;gap:4px;margin-bottom:12px}
+.a3-phh h2{margin:0;font-size:22px}
+.a3-obj{margin:4px 0 0;padding:10px 14px;border-left:3px solid var(--bl);background:#0b1424;border-radius:0 6px 6px 0;color:var(--tx);font-size:14.5px;line-height:1.5}
+.a3-obj b{color:var(--am)}
+.a3-link{justify-self:start;margin-top:8px}
+.a3-pm{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;color:var(--mu);font-size:13px;margin:0 0 10px}
+.a3-pm .bar{width:140px;margin:0;height:6px}
+
+/* ── Checklist operativo ── */
+.a3-grp{margin:18px 0 0}
+.a3-gh{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;justify-content:space-between;margin:0 0 6px}
+.a3-gh h3{margin:0;font:600 12px 'JetBrains Mono',monospace;letter-spacing:.08em;text-transform:uppercase;color:var(--mu)}
+.a3-st .sm-hd{padding:12px 12px 12px 6px;font-size:15px}
+.a3-st .sm-cb{width:22px;height:22px}
+.a3-st.on{border-color:#1f4a38;background:#0c1b19}
+.a3-st.a3-ver{margin-top:18px;border-color:var(--am);border-left-width:3px;background:linear-gradient(100deg,#1a1608,var(--pnl))}
+.a3-st.a3-ver.on{border-color:var(--gr);background:#0c1b19}
+.a3-st.a3-ver .sm-n b{color:var(--am)}
+.a3-st.a3-ver.on .sm-n b{color:var(--gr)}
+.a3-flash{animation:a3-flash 1.8s ease}
+@keyframes a3-flash{0%,60%{box-shadow:0 0 0 2px var(--am),0 0 22px -2px rgba(255,176,32,.55)}100%{box-shadow:0 0 0 0 transparent}}
+
+/* ── Modo aprendizaje ── */
+.a3-blk{padding:22px 0;border-top:1px solid var(--ln);scroll-margin-top:12px}
+.a3-bt{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between;margin-bottom:12px}
+.a3-bt h3{margin:0;font-size:18px}
+.a3-bb{display:grid;gap:18px 28px;align-items:start}
+.a3-tx{min-width:0}
+.a3-tx>p{margin:0 0 10px;line-height:1.6}
+.a3-tx .sm-f{margin-top:8px}
+.a3-tx .sm-f li{line-height:1.5}
+
+/* ── Espacios de imagen ── */
+.a3-fig{margin:0;min-width:0}
+.a3-ph-box,.a3-fig .a3-ph{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;aspect-ratio:16/10;padding:18px;text-align:center;border:1px dashed #5a6f94;border-radius:8px;color:var(--mu);overflow:hidden;
+ background:radial-gradient(circle at 50% 38%,#16243d 0,var(--pnl) 70%),repeating-linear-gradient(0deg,transparent 0 23px,#ffffff06 23px 24px)}
+.a3-fig .a3-ph::before{content:"";position:absolute;inset:8px;border:1px solid #ffb02022;border-radius:5px;pointer-events:none}
+.a3-fig .a3-ph svg{width:34px;height:34px;fill:none;stroke:var(--am);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;opacity:.85}
+.a3-fig .a3-ph b{color:var(--tx);font-size:14px}
+.a3-fig .a3-ph span{font-size:13px}
+.a3-fig .a3-ph code{font:500 11px 'JetBrains Mono',monospace;color:#6f84a8;overflow-wrap:anywhere}
+.a3-fig a{display:block}
+.a3-fig img{display:block;width:100%;height:auto;max-height:420px;object-fit:contain;border:1px solid var(--ln);border-radius:8px;background:#0a1220}
+.a3-fig figcaption{font-size:12.5px;color:var(--mu);margin-top:7px;line-height:1.45}
+.a3-fig figcaption b{color:var(--tx)}
+
+/* ── Pie de fase ── */
+.a3-foot{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-top:24px;padding-top:16px;border-top:1px solid var(--ln)}
+.a3-hint{flex:1 1 100%;order:3;margin:0;color:var(--am);font-size:13px}
+.a3-hint[hidden]{display:none}
+
+@media(min-width:900px){
+ .a3-bb:has(.a3-fig){grid-template-columns:minmax(0,1.2fr) minmax(0,.8fr)}
+}
+@media(max-width:760px){
+ .a3-chip{padding:8px 11px 10px}
+ .a3-phh h2{font-size:19px}
+ .a3-st .sm-hd{padding:13px 10px 13px 6px}
+ .a3-blk{scroll-margin-top:70px}
+ .a3-foot .btn{flex:1 1 140px}
+}
