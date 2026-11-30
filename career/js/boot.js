@@ -45,6 +45,17 @@
     return loading;
   }
   MC.ensure = ensure;
+    // ── Mercado laboral: se carga solo la primera vez que se abre ─────────────
+  var MK = ['market/data.js', 'market/core.js', 'market/map.js', 'market/ui.js', 'market/app.js'], mkLoading = null;
+  MC.openMarket = function () {
+    if (MC.market && MC.market.mount) { MC.market.mount(); return Promise.resolve(); }
+    if (!mkLoading) {
+      mkLoading = ensure().then(function () { return loadCss(BASE + 'market/market.css'); }).then(function () {
+        return MK.reduce(function (p, f) { return p.then(function () { return loadJs(BASE + f); }); }, Promise.resolve());
+      }).catch(function (e) { mkLoading = null; throw e; });
+    }
+    return mkLoading.then(function () { MC.market.mount(); }).catch(function (e) { console.error('[career]', e); alert('No se pudo cargar el Mercado Laboral. Revisa que exista la carpeta career/market.'); });
+  };
 
   // ── Vista 'career': el contenido lo monta career/js/ui.js encima de la app ──
   V.career = function () { return ''; };
