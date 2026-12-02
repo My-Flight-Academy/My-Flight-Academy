@@ -21,6 +21,8 @@ public sealed class SupabaseClient
 
     public SupabaseClient(Config cfg) { _cfg = cfg; _refresh = Secret.Load(); }
     public bool HasSession => _refresh != null;
+        /// <summary>Comprueba (y renueva) la sesión guardada sin enviar nada.</summary>
+    public Task<SendResult> CheckSessionAsync(CancellationToken ct) => EnsureAccess(false, ct);
 
     static StringContent Json(string s) => new(s, Encoding.UTF8, "application/json");
 
