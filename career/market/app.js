@@ -168,8 +168,8 @@
     else if (a === 'airline') { if (t.dataset.close) closeModal(true); else $$('.mk-pop').forEach(function (p) { p.hidden = true; }); G.selectAirline(id); sfx('select'); }
     else if (a === 'profile') { if (top && top.kind === 'profile' && top.id === id) return; openModal('profile', id, { tab: 'general' }); }
     else if (a === 'ptab') { top.extra.tab = v; drawModal(); }
-    else if (a === 'follow') { var on = M.toggleFollow(id); sfx('confirm'); G.toast(on ? AL[id].name + ' en seguimiento' : 'Dejaste de seguir ' + AL[id].name); G.renderAll(); if (t.dataset.rd) drawModal(); }
-    else if (a === 'goal') { var g = M.toggleGoal(id); sfx('confirm'); G.toast(g ? 'Objetivo guardado: ' + AL[id].name : 'Objetivo eliminado'); G.renderAll(); if (t.dataset.rd) drawModal(); }
+    else if (a === 'follow') { var on = M.toggleFollow(id); if (M.lastError) { G.toast(M.lastError, false); sfx('back'); return; }   sfx('confirm'); G.toast(on ? AL[id].name + ' en seguimiento' : 'Dejaste de seguir ' + AL[id].name); G.renderAll(); if (t.dataset.rd) drawModal(); }
+    else if (a === 'goal') { var g = M.toggleGoal(id); if (M.lastError) { G.toast(M.lastError, false); sfx('back'); return; }sfx('confirm'); G.toast(g ? 'Objetivo guardado: ' + AL[id].name : 'Objetivo eliminado'); G.renderAll(); if (t.dataset.rd) drawModal(); }
     else if (a === 'primary') { M.setPrimary(id); G.renderLeft(); }
     else if (a === 'cmp') { var i = X.cmp.indexOf(id); if (i > -1) X.cmp.splice(i, 1); else if (X.cmp.length >= 3) { G.toast('Puedes comparar hasta 3 aerolíneas', false); return; } else X.cmp.push(id); sfx('select'); G.renderBottom(); G.renderFloat(); G.pushLayers(); if (top && top.kind === 'profile') drawModal(); }
     else if (a === 'uncmp') { X.cmp.splice(X.cmp.indexOf(id), 1); G.renderBottom(); G.renderFloat(); G.pushLayers(); }
@@ -262,6 +262,10 @@
     else if (h.type === 'country') { var c = G.NUM2ISO[h.numeric]; G.selectCountry(c, h.name, h.lon, h.lat); sfx('select'); }
     else G.clearSel();
   }
+    // Accesos desde la sección Aerolíneas (no crean sistemas nuevos: abren los existentes).
+  M.openProfile = function (id, tab) { if (!mounted) M.mount(); modalStack = []; openModal('profile', id, { tab: tab || 'general' }); };
+  M.openNotifications = function () { if (!mounted) M.mount(); modalStack = []; drawModal(); popNotif(); };
+  M.openMessages = function (airlineId) { if (!mounted) M.mount(); var m = st.messages.filter(function (x) { return x.airlineId === airlineId; }).pop(); modalStack = []; openModal('msgs', null, { sel: m && m.id }); };
   M.unmount = function () {
     if (!mounted) return; mounted = false; var r = root; sfx('back');
     X.view = map.view(); M.saved = X; M.save(true); modalStack = [];

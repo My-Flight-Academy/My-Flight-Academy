@@ -251,6 +251,7 @@
     if (a === 'nav') {
       Au.sfx('select');
       if (v === 'jobs' && MC.openMarket) { MC.openMarket(); return; }
+      if (v === 'airlines' && MC.openAirlines) { MC.openAirlines(); return; }
       if (v !== 'home') toast(t.dataset.label, SOON);
       qa('.mc-side').forEach(function (x) { x.classList.remove('is-open'); }); root.classList.remove('is-menu');
     } else if (a === 'collapse') { s.set({ collapsed: !s.get().collapsed }); Au.sfx('select'); syncControls(); }

@@ -45,16 +45,22 @@
     return loading;
   }
   MC.ensure = ensure;
-    // ── Mercado laboral: se carga solo la primera vez que se abre ─────────────
-  var MK = ['market/data.js', 'market/core.js', 'market/map.js', 'market/ui.js', 'market/app.js'], mkLoading = null;
+      // ── Mercado laboral y Aerolíneas: se cargan solo la primera vez que se abren (cada archivo, una sola vez) ──
+  var once = {};
+  function loadOnce(src) { return once[src] || (once[src] = loadJs(src).catch(function (e) { delete once[src]; throw e; })); }
+  function loadAll(files) { return files.reduce(function (p, f) { return p.then(function () { return loadOnce(BASE + f); }); }, Promise.resolve()); }
+  var cssOnce = {};
+  function cssLoad(f) { return cssOnce[f] || (cssOnce[f] = loadCss(BASE + f)); }
+  var MK_CORE = ['market/data.js', 'market/core.js', 'market/map.js'], MK_UI = ['market/ui.js', 'market/app.js'], AIR = ['airlines/data.js', 'airlines/catalog.js', 'airlines/core.js', 'airlines/app.js', 'airlines/views2.js'];
   MC.openMarket = function () {
     if (MC.market && MC.market.mount) { MC.market.mount(); return Promise.resolve(); }
-    if (!mkLoading) {
-      mkLoading = ensure().then(function () { return loadCss(BASE + 'market/market.css'); }).then(function () {
-        return MK.reduce(function (p, f) { return p.then(function () { return loadJs(BASE + f); }); }, Promise.resolve());
-      }).catch(function (e) { mkLoading = null; throw e; });
-    }
-    return mkLoading.then(function () { MC.market.mount(); }).catch(function (e) { console.error('[career]', e); alert('No se pudo cargar el Mercado Laboral. Revisa que exista la carpeta career/market.'); });
+    return ensure().then(function () { return cssLoad('market/market.css'); }).then(function () { return loadAll(MK_CORE.concat(MK_UI)); }).then(function () { MC.market.mount(); })
+      .catch(function (e) { console.error('[career]', e); alert('No se pudo cargar el Mercado Laboral. Revisa que exista la carpeta career/market.'); });
+  };
+  MC.openAirlines = function (screen, p) {
+    if (MC.airlines && MC.airlines.mount) { MC.airlines.mount(screen, p); return Promise.resolve(); }
+    return ensure().then(function () { return cssLoad('airlines/airlines.css'); }).then(function () { return loadAll(MK_CORE.concat(AIR)); }).then(function () { MC.airlines.mount(screen, p); })
+      .catch(function (e) { console.error('[career]', e); alert('No se pudo cargar Aerolíneas. Revisa que exista la carpeta career/airlines.'); });
   };
 
   // ── Vista 'career': el contenido lo monta career/js/ui.js encima de la app ──

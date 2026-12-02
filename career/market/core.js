@@ -19,11 +19,12 @@
   function blank() {
     return { v: 1, seed: Math.random().toString(36).slice(2, 10), startDate: new Date().toISOString().slice(0, 10), day: 0, prestige: {}, fleetExtra: {}, hubsExtra: {}, hubsClosed: {},
       simRoutes: {}, vacancies: [], vseq: 0, events: [], notifications: [], messages: [], follows: [], goals: [], applications: [], savedSearches: [], compatSeen: {},
-      prefs: { regions: [], available: true }, updatedAt: 0 };
+      prefs: { regions: [], available: true }, goalHistory: [], updatedAt: 0 };
   }
   M.load = function () {
     var raw = null; try { raw = JSON.parse(localStorage.getItem(lsKey())); } catch (e) {}
     st = raw && raw.v === 1 ? raw : blank();
+    if (!st.goalHistory) st.goalHistory = [];
     if (!raw) { init(); save(true); }
     return st;
   };
@@ -217,8 +218,29 @@
     return M.AIRLINES.filter(function (a) { return a.id !== id && M.hiringState(a.id) === 'CONTRATANDO' && M.prestige(a.id) < M.prestige(id) && M.entryReq(a.id).hours < g; })
       .sort(function (a, b) { return (M.region(b.id) === ra) - (M.region(a.id) === ra) || M.prestige(b.id) - M.prestige(a.id); }).slice(0, 3);
   };
-  M.toggleFollow = function (id) { var i = st.follows.indexOf(id); if (i > -1) st.follows.splice(i, 1); else st.follows.push(id); save(); return i < 0; };
-  M.toggleGoal = function (id) { var i = st.goals.findIndex(function (g) { return g.id === id; }); if (i > -1) { var was = st.goals[i].primary; st.goals.splice(i, 1); if (was && st.goals[0]) st.goals[0].primary = true; } else st.goals.push({ id: id, primary: !st.goals.length }); save(); return i < 0; };
+  // Límites del juego: 5 aerolíneas seguidas y 3 objetivos. Si se alcanza el límite, la función devuelve false y deja el motivo en M.lastError.
+  M.LIMITS = { follows: 5, goals: 3 }; M.lastError = null;
+  M.toggleFollow = function (id) {
+    M.lastError = null; var i = st.follows.indexOf(id);
+    if (i > -1) { st.follows.splice(i, 1); save(); return false; }
+    if (st.follows.length >= M.LIMITS.follows) { M.lastError = 'Solo puedes seguir ' + M.LIMITS.follows + ' aerolíneas a la vez. Deja de seguir una para añadir otra.'; return false; }
+    st.follows.push(id); save(); return true;
+  };
+  // Historial de objetivos: nunca se borra al eliminar o sustituir un objetivo.
+  function endGoal(g, reason, newId) {
+    var p = M.goalProgress(g.id); (st.goalHistory = st.goalHistory || []).push({ id: g.id, startDay: g.since == null ? null : g.since, startDate: g.sinceDate || null, endDay: st.day, endDate: new Date().toISOString().slice(0, 10), pct: p.pct,
+      met: p.steps.filter(function (x) { return x.st === 'met'; }).map(function (x) { return x.k; }), pending: p.steps.filter(function (x) { return x.st !== 'met'; }).map(function (x) { return x.k; }), reason: reason, newId: newId || null });
+  }
+  M.toggleGoal = function (id) {
+    M.lastError = null; var i = st.goals.findIndex(function (g) { return g.id === id; });
+    if (i > -1) { var g = st.goals[i]; endGoal(g, 'eliminado'); st.goals.splice(i, 1); if (g.primary && st.goals[0]) st.goals[0].primary = true; save(); return false; }
+    if (st.goals.length >= M.LIMITS.goals) { M.lastError = 'Solo puedes tener ' + M.LIMITS.goals + ' objetivos. Sustituye uno para añadir otro.'; return false; }
+    st.goals.push({ id: id, primary: !st.goals.length, since: st.day, sinceDate: new Date().toISOString().slice(0, 10) }); save(); return true;
+  };
+  M.replaceGoal = function (oldId, newId) {
+    var i = st.goals.findIndex(function (g) { return g.id === oldId; }); if (i < 0 || st.goals.some(function (g) { return g.id === newId; })) return false;
+    var g = st.goals[i]; endGoal(g, 'sustituido', newId); st.goals[i] = { id: newId, primary: g.primary, since: st.day, sinceDate: new Date().toISOString().slice(0, 10) }; save(); return true;
+  };
   M.setPrimary = function (id) { st.goals.forEach(function (g) { g.primary = g.id === id; }); save(); };
 
   // ── Notificaciones y comunicaciones (sin duplicados: id estable por causa) ──
