@@ -12,6 +12,8 @@
 
   var STATUS_URL = 'http://127.0.0.1:' + (window.MFA_CONNECTOR_PORT || 47821) + '/status';
   var SEEN_KEY = 'mfa_connector_seen';
+  // Enlace de Microsoft Store del conector (se define en js/config.js al publicarlo): window.MFA_STORE_URL = 'https://apps.microsoft.com/detail/...';
+  var STORE_URL = /^https:\/\/(apps|www)\.microsoft\.com\//.test(window.MFA_STORE_URL || '') ? window.MFA_STORE_URL : '';
   var LAUNCH_WAIT = 60000;   // tiempo máximo esperando a que el conector responda tras pulsar Conectar
   var STOP_WAIT = 15000;
 
@@ -78,12 +80,18 @@
     }
 
     var steps = '';
-    if (u.s === 'not_installed') {
+    if (u.s === 'not_installed' && STORE_URL) {
+      steps = '<details class="cn-i" open><summary>Instalación (una sola vez)</summary><ol>' +
+        '<li><a href="' + STORE_URL + '" target="_blank" rel="noopener">Instala My Flight Academy Connector desde Microsoft Store</a>.</li>' +
+        '<li>Vuelve aquí y pulsa <b>Conectar MSFS 2024</b>. El navegador pedirá permiso para abrir el conector: acéptalo. La primera vez se abre una ventana para tu correo y contraseña; la contraseña se escribe solo ahí, nunca en esta página.</li>' +
+        '</ol>' + (u.hint ? '<p class="cn-n">Si ya está instalado y no se detecta, tu navegador puede estar bloqueando el acceso a la red local: permite «Red local» para este sitio (icono del candado de la barra de direcciones).</p>' : '') + '</details>';
+    } else if (u.s === 'not_installed') {
       steps = '<details class="cn-i"' + (C.steps || u.hint ? ' open' : '') + ' ontoggle="cnSteps(this.open)"><summary>Instalación (una sola vez, 1 minuto)</summary><ol>' +
         '<li>Descarga <a href="connector/MfaConnector/MFA-Conector.zip" download>MFA-Conector.zip</a> y descomprímelo en una carpeta (por ejemplo, Documentos\\MFA-Conector).</li>' +
         '<li>Haz doble clic en <code>0-instalar.bat</code>. Copia el programa y registra el enlace <code>mfa-connector://</code> solo para tu usuario de Windows; no necesita permisos de administrador.</li>' +
         '<li>Vuelve aquí y pulsa <b>Conectar MSFS 2024</b>. La primera vez se abre una ventana para tu correo y contraseña. La contraseña se escribe solo ahí, nunca en esta página.</li>' +
         '</ol>' + (u.hint ? '<p class="cn-n">Si ya lo instalaste y sigue sin detectarse, tu navegador puede estar bloqueando el acceso a la red local: permite «Red local» para este sitio (icono del candado de la barra de direcciones) y vuelve a intentarlo.</p>' : '') +
+        '<p class="cn-n">Si Windows dice que una directiva de Control de aplicaciones bloqueó el archivo (Control inteligente de aplicaciones), este instalador manual no puede ejecutarse en tu equipo: usa la versión de Microsoft Store cuando esté disponible.</p>' +
         '</details>';
     }
 

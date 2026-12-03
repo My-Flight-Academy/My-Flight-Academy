@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Package
+  xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
+  xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
+  xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
+  IgnorableNamespaces="uap rescap">
+
+  <!-- Name y Publisher deben coincidir EXACTAMENTE con Partner Center > Identidad del producto. -->
+  <Identity Name="MyFlightAacademy.MyFlightAcademyConnector"
+            Publisher="CN=E6B8662C-382B-4523-A683-591769575CB0"
+            Version="1.0.0.0"
+            ProcessorArchitecture="x64" />
+
+  <Properties>
+    <DisplayName>My Flight Academy Connector</DisplayName>
+    <PublisherDisplayName>My Flight Aacademy</PublisherDisplayName>
+    <Logo>Assets\StoreLogo.png</Logo>
+  </Properties>
+
+  <Dependencies>
+    <TargetDeviceFamily Name="Windows.Desktop" MinVersion="10.0.17763.0" MaxVersionTested="10.0.26100.0" />
+  </Dependencies>
+
+  <Resources>
+    <Resource Language="es" />
+  </Resources>
+
+  <Applications>
+    <Application Id="MfaConnector" Executable="MfaConnector.exe" EntryPoint="Windows.FullTrustApplication">
+      <uap:VisualElements
+        DisplayName="My Flight Academy Connector"
+        Description="Detecta tus vuelos en Microsoft Flight Simulator 2024 y los envia a tu cuenta de My Flight Academy."
+        BackgroundColor="transparent"
+        Square150x150Logo="Assets\Square150x150Logo.png"
+        Square44x44Logo="Assets\Square44x44Logo.png" />
+      <Extensions>
+        <!-- Enlace mfa-connector://start | stop | login (lo abre el boton de la pagina). El programa
+             valida la URL con una lista blanca y no usa ningun parametro. -->
+        <uap:Extension Category="windows.protocol">
+          <uap:Protocol Name="mfa-connector">
+            <uap:DisplayName>My Flight Academy Connector</uap:DisplayName>
+          </uap:Protocol>
+        </uap:Extension>
+      </Extensions>
+    </Application>
+  </Applications>
+
+  <Capabilities>
+    <!-- Necesaria: el programa es de escritorio y usa SimConnect (biblioteca nativa de MSFS). -->
+    <rescap:Capability Name="runFullTrust" />
+  </Capabilities>
+</Package>

@@ -16,6 +16,8 @@ public static class Program
 
     public static async Task<int> Main(string[] args)
     {
+        // Paquete MSIX (Microsoft Store): Windows entrega solo la URL mfa-connector://..., sin el verbo "protocol".
+        if (args.Length > 0 && args[0].StartsWith("mfa-connector:", StringComparison.OrdinalIgnoreCase)) args = new[] { "protocol", args[0] };
         string cmd = args.Length > 0 ? args[0].ToLowerInvariant() : "help";
         if (args.Contains("--background")) BackgroundLog.Enable();   // sin ventana: el registro va a connector.log
         try
@@ -156,7 +158,7 @@ public static class Program
         if (PublicConfig.Problem is { } prob) Console.Error.WriteLine("mfa-public.json: " + prob);
         var cfg = ConfigStore.Load();
         bool envCfg = !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("MFA_SUPABASE_URL"))
-        && !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("MFA_SUPABASE_ANON_KEY"));
+                   && !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("MFA_SUPABASE_ANON_KEY"));
         bool sessionOk = false;
         Hub.Configured = pub != null || cfg != null || envCfg;
         Hub.HasSession = () => sessionOk;
